@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>충청북도 날씨 대시보드</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body{
+            font-family: Arial, sans-serif;
+            background-color:#f4f6f9;
+            margin:0;
+            padding:0;
+        }
+
+        header{
+            background-color:#2c3e50;
+            color:white;
+            padding:20px;
+            text-align:center;
+        }
+
+        .student{
+            font-size:18px;
+            margin-top:10px;
+            color:#dfe6e9;
+        }
+
+        .container{
+            width:90%;
+            margin:auto;
+            margin-top:30px;
+        }
+
+        .card{
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom:30px;
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        table th, table td{
+            border:1px solid #ddd;
+            padding:10px;
+            text-align:center;
+        }
+
+        table th{
+            background:#34495e;
+            color:white;
+        }
+
+        canvas{
+            max-width:100%;
+        }
+
+        .loading{
+            text-align:center;
+            font-size:20px;
+            padding:30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌤 충청북도 실시간 날씨 대시보드</h1>
+    <div class="student">1202 유서진</div>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>날씨 데이터 표</h2>
+
+        <div id="loading" class="loading">
+            데이터를 불러오는 중...
+        </div>
+
+        <table id="weatherTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>날씨 그래프</h2>
+        <canvas id="weatherChart"></canvas>
+    </div>
+
+</div>
+
+<script>
+
+    const SERVICE_KEY =
+    "9aeb4132fb09a2571a255a72b641bf08fc287c3db0865fb83b302ec94ec457f3";
+
+    const API_URL =
+        "https://api.odcloud.kr/api/15029361/v1/uddi:a605a573-88d9-477f-90a3-df7f1957c3eb" +
+        "?serviceKey=" + SERVICE_KEY +
+        "&page=1&perPage=20&returnType=JSON";
+
+    async function loadWeatherData(){
+
+        try{
+
+            const response = await fetch(API_URL);
+
+            const result = await response.json();
+
+            console.log(result);
+
+            const data = result.data;
+
+            document.getElementById("loading").style.display = "none";
+
+            makeTable(data);
+
+            makeChart(data);
+
+        }catch(error){
+
+            console.error(error);
+
+            document.getElementById("loading").innerHTML =
+                "데이터를 불러오지 못했습니다.";
+
+        }
+    }
+
+    function makeTable(data){
+
+        if(data.length === 0) return;
+
+        const columns = Object.keys(data[0]);
+
+        let headHTML = "<tr>";
+
+        columns.forEach(col => {
+            headHTML += `<th>${col}</th>`;
+        });
+
+        headHTML += "</tr>";
+
+        document.getElementById("tableHead").innerHTML = headHTML;
+
+        let bodyHTML = "";
+
+        data.forEach(row => {
+
+            bodyHTML += "<tr>";
+
+            columns.forEach(col => {
+                bodyHTML += `<td>${row[col]}</td>`;
+            });
+
+            bodyHTML += "</tr>";
+
+        });
+
+        document.getElementById("tableBody").innerHTML = bodyHTML;
+    }
+
+    function makeChart(data){
+
+        const sample = data[0];
+
+        let numericColumn = null;
+
+        for(let key in sample){
+
+            if(!isNaN(parseFloat(sample[key]))){
+                numericColumn = key;
+                break;
+            }
+        }
+
+        if(numericColumn === null){
+            return;
+        }
+
+        const labels = data.map((_, index) => index + 1);
+
+        const values = data.map(row =>
+            parseFloat(row[numericColumn])
+        );
+
+        const ctx = document
+            .getElementById("weatherChart")
+            .getContext("2d");
+
+        new Chart(ctx, {
+            type: "line",
+
+            data: {
+                labels: labels,
+
+                datasets: [{
+                    label: numericColumn,
+                    data: values,
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                responsive: true
+            }
+        });
+    }
+
+    loadWeatherData();
+
+</script>
+
+</body>
+</html>
